@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Ekibi — Bilet Yönetim Paneli</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #0f1115; color: #e6e8ec; min-height: 100vh; padding: 32px; }
+    .container { max-width: 960px; margin: 0 auto; }
+
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    h1 { font-size: 24px; color: #ffffff; }
+    .subtitle { font-size: 13px; color: #9aa0aa; margin-top: 4px; }
+    .refresh-btn {
+      background: #222530; color: #e6e8ec; border: 1px solid #323644;
+      border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+    }
+    .refresh-btn:hover { border-color: #5762ff; }
+
+    .ticket-list { display: flex; flex-direction: column; gap: 18px; }
+    .ticket-card { background: #1a1a1a; border: 1px solid #2b2d35; border-radius: 12px; padding: 20px; }
+    .ticket-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .ticket-id { font-size: 12px; color: #8c93a0; font-family: monospace; }
+    .ticket-title { font-size: 16px; font-weight: 600; color: #ffffff; margin-bottom: 6px; }
+    .ticket-desc { font-size: 13px; color: #b8bec8; margin-bottom: 12px; line-height: 1.5; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; font-size: 12px; }
+    .tag { background: #222530; color: #cfd4de; padding: 4px 10px; border-radius: 999px; }
+    .priority-Kritik { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .priority-Yüksek { background: rgba(249, 115, 22, 0.18); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35); }
+    .priority-Normal { background: rgba(87, 98, 255, 0.18); color: #8b94ff; border: 1px solid rgba(87, 98, 255, 0.35); }
+    .priority-Düşük { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
+
+    .action-bar {
+      display: grid; grid-template-columns: 180px 1fr 130px; gap: 10px;
+      padding-top: 14px; border-top: 1px solid #262933;
+    }
+    @media (max-width: 700px) { .action-bar { grid-template-columns: 1fr; } }
+
+    select, input {
+      background: #111318; border: 1px solid #2f323c; border-radius: 8px;
+      color: #ffffff; padding: 9px 10px; font-size: 13px; outline: none;
+    }
+    select:focus, input:focus { border-color: #5762ff; }
+    .save-btn {
+      background: #5762ff; color: #ffffff; border: none; border-radius: 8px;
+      padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .save-btn:hover { background: #4650e5; }
+
+    .chat-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid #262933; }
+    .chat-box {
+      background: #111318; border: 1px solid #262933; border-radius: 8px;
+      padding: 10px; max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .msg { max-width: 80%; padding: 7px 11px; border-radius: 8px; font-size: 12px; line-height: 1.4; }
+    .msg-it { align-self: flex-end; background: #5762ff; color: #ffffff; }
+    .msg-user { align-self: flex-start; background: #222530; color: #e6e8ec; }
+    .msg-meta { font-size: 10px; opacity: 0.75; margin-bottom: 2px; }
+    .chat-row { display: flex; gap: 8px; }
+    .chat-row input { flex: 1; }
+    .empty { color: #7e8594; text-align: center; padding: 30px 0; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>IT Ekibi — Canlı Bilet Akışı</h1>
+        <p class="subtitle">Biletleri sonuçlandırın ve kullanıcıyla doğrudan bilet üzerinden yazışın.</p>
+      </div>
+      <button class="refresh-btn" onclick="loadTickets()">Yenile</button>
+    </div>
+
+    <div id="ticketList" class="ticket-list">
+      <div class="empty">Yükleniyor...</div>
+    </div>
+  </div>
+
+  <script>
+    const listEl = document.getElementById("ticketList");
+
+    async function loadTickets() {
+      const res = await fetch("/api/v1/tickets/");
+      const tickets = await res.json();
+
+      if (!tickets.length) {
+        listEl.innerHTML = '<div class="empty">Henüz açık destek bileti yok.</div>';
+        return;
+      }
+
+      listEl.innerHTML = tickets.map(t => `
+        <div class="ticket-card">
+          <div class="ticket-top">
+            <span class="ticket-id">${t.ticket_id} • ${t.user_id}</span>
+            <div style="display:flex; gap:8px;">
+              <span class="tag">${t.status}</span>
+              <span class="tag priority-${t.priority}">${t.priority}</span>
+            </div>
+          </div>
+
+          <div class="ticket-title">${t.original_title}</div>
+          <div class="ticket-desc">${t.description}</div>
+
+          <div class="tags">
+            <span class="tag">${t.category}</span>
+            <span class="tag">${t.assigned_department}</span>
+          </div>
+
+          <div class="action-bar">
+            <select id="status-${t.ticket_id}">
+              <option value="Açık" ${t.status === "Açık" ? "selected" : ""}>Açık</option>
+              <option value="İnceleniyor" ${t.status === "İnceleniyor" ? "selected" : ""}>İnceleniyor</option>
+              <option value="Bilgi Bekleniyor" ${t.status === "Bilgi Bekleniyor" ? "selected" : ""}>Bilgi Bekleniyor</option>
+              <option value="Çözüldü" ${t.status === "Çözüldü" ? "selected" : ""}>Çözüldü</option>
+              <option value="Reddedildi" ${t.status === "Reddedildi" ? "selected" : ""}>Reddedildi</option>
+            </select>
+
+            <input
+              id="note-${t.ticket_id}"
+              type="text"
+              placeholder="Çözüm veya dönüş notu..."
+              value="${t.resolution_note ? t.resolution_note.replace(/"/g, '&quot;') : ''}"
+            />
+
+            <button class="save-btn" onclick="updateTicket('${t.ticket_id}')">Sonuçlandır</button>
+          </div>
+
+          <div class="chat-section">
+            <div class="chat-box">
+              ${t.messages.length ? t.messages.map(m => `
+                <div class="msg ${m.sender_role === 'it' ? 'msg-it' : 'msg-user'}">
+                  <div class="msg-meta">${m.sender_name}</div>
+                  <div>${m.message}</div>
+                </div>
+              `).join("") : '<div class="empty" style="padding:8px 0;">Henüz mesaj yok.</div>'}
+            </div>
+
+            <div class="chat-row">
+              <input id="msg-${t.ticket_id}" type="text" placeholder="Kullanıcıya bilgilendirme veya soru yazın..." />
+              <button class="save-btn" onclick="sendITMessage('${t.ticket_id}')">Yanıtla</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function updateTicket(ticketId) {
+      const status = document.getElementById(`status-${ticketId}`).value;
+      const resolution_note = document.getElementById(`note-${ticketId}`).value.trim();
+
+      const res = await fetch(`/api/v1/tickets/${ticketId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, resolution_note })
+      });
+
+      if (res.ok) await loadTickets();
+    }
+
+    async function sendITMessage(ticketId) {
+      const input = document.getElementById(`msg-${ticketId}`);
+      const text = input.value.trim();
+      if (!text) return;
+
+      const res = await fetch(`/api/v1/tickets/${ticketId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sender_role: "it",
+          sender_name: "IT Destek",
+          message: text
+        })
+      });
+
+      if (res.ok) {
+        input.value = "";
+        await loadTickets();
+      }
+    }
+
+    loadTickets();
+  </script>
+</body>
+</html>

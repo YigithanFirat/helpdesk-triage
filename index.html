@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HelpDesk — Kullanıcı Portalı</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #0f1115; color: #e6e8ec; min-height: 100vh; padding: 32px; }
+    .container { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 360px 1fr; gap: 24px; }
+    @media (max-width: 880px) { .container { grid-template-columns: 1fr; } }
+
+    .card { background: #1a1a1a; border: 1px solid #2b2d35; border-radius: 14px; padding: 24px; }
+    h1 { font-size: 20px; color: #ffffff; margin-bottom: 6px; }
+    .subtitle { font-size: 13px; color: #9aa0aa; margin-bottom: 18px; }
+
+    label { display: block; font-size: 13px; color: #b8bec8; margin-bottom: 6px; margin-top: 12px; }
+    input, textarea {
+      width: 100%; background: #111318; border: 1px solid #2f323c; border-radius: 8px;
+      color: #ffffff; padding: 10px 12px; font-size: 14px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: #5762ff; }
+    textarea { resize: vertical; min-height: 95px; }
+
+    button {
+      background: #5762ff; color: #ffffff; border: none; border-radius: 8px;
+      padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    button:hover { background: #4650e5; }
+    .full-btn { width: 100%; margin-top: 16px; }
+
+    .result-box {
+      display: none; margin-top: 16px; background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.35); border-radius: 10px;
+      padding: 12px; font-size: 13px; line-height: 1.5; color: #d1fae5;
+    }
+
+    .search-row { display: flex; gap: 10px; margin-bottom: 16px; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid #262933; padding-bottom: 10px; }
+    .tab-btn {
+      background: #13151a; color: #9aa0aa; border: 1px solid #262933;
+      padding: 8px 14px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer;
+    }
+    .tab-btn.active { background: #5762ff; color: #ffffff; border-color: #5762ff; }
+
+    .ticket-list { display: flex; flex-direction: column; gap: 10px; max-height: 230px; overflow-y: auto; margin-bottom: 18px; }
+    .ticket-mini {
+      background: #13151a; border: 1px solid #262933; border-radius: 10px;
+      padding: 12px 14px; cursor: pointer; transition: border-color 0.15s;
+    }
+    .ticket-mini:hover { border-color: #4650e5; }
+    .ticket-mini.selected { border-color: #5762ff; background: #181b24; }
+    .mini-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .mini-id { font-size: 11px; color: #8c93a0; font-family: monospace; }
+    .mini-title { font-size: 14px; font-weight: 600; color: #ffffff; }
+
+    .ticket-box { display: none; border-top: 1px solid #262933; padding-top: 16px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; font-size: 12px; }
+    .tag { background: #222530; color: #cfd4de; padding: 4px 10px; border-radius: 999px; font-size: 11px; }
+    .status-tag { background: rgba(87, 98, 255, 0.2); color: #8b94ff; border: 1px solid rgba(87, 98, 255, 0.35); }
+    .note-box {
+      background: #13151a; border-left: 3px solid #5762ff; padding: 10px 12px;
+      border-radius: 6px; font-size: 13px; color: #cfd4de; margin-bottom: 14px;
+    }
+
+    .chat-box {
+      background: #111318; border: 1px solid #262933; border-radius: 10px;
+      padding: 14px; height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg { max-width: 82%; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4; }
+    .msg-user { align-self: flex-end; background: #5762ff; color: #ffffff; }
+    .msg-it { align-self: flex-start; background: #222530; color: #e6e8ec; }
+    .msg-meta { font-size: 11px; opacity: 0.75; margin-bottom: 4px; }
+
+    .chat-input-row { display: flex; gap: 10px; margin-top: 12px; }
+    .empty { color: #7e8594; font-size: 13px; text-align: center; padding: 18px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Yeni Destek Bileti</h1>
+      <p class="subtitle">Talebiniz analiz edilip ilgili IT ekibine yönlendirilir.</p>
+
+      <form id="ticketForm">
+        <label for="user_id">Kullanıcı / Sicil No</label>
+        <input id="user_id" type="text" placeholder="Örn: EMP-1042" required />
+
+        <label for="title">Sorun Başlığı</label>
+        <input id="title" type="text" placeholder="Örn: FortiClient VPN bağlanmıyor" required />
+
+        <label for="description">Açıklama</label>
+        <textarea id="description" placeholder="Yaşadığınız sorunu açıklayın..." required></textarea>
+
+        <button type="submit" class="full-btn">Bileti Gönder</button>
+      </form>
+
+      <div id="resultBox" class="result-box"></div>
+    </div>
+
+    <div class="card">
+      <h1>Biletlerim & Bilgi Akışı</h1>
+      <p class="subtitle">Sicil numaranızı girerek açık ve kapalı biletlerinizi görüntüleyebilirsiniz.</p>
+
+      <div class="search-row">
+        <input id="searchUserId" type="text" placeholder="Sicil No (Örn: EMP-1042)" />
+        <button onclick="loadUserTickets()">Biletlerimi Getir</button>
+      </div>
+
+      <div class="tabs">
+        <button id="tabOpen" class="tab-btn active" onclick="switchTab('open')">Açık Biletler (0)</button>
+        <button id="tabClosed" class="tab-btn" onclick="switchTab('closed')">Kapalı Biletler (0)</button>
+      </div>
+
+      <div id="userTicketList" class="ticket-list">
+        <div class="empty">Biletlerinizi görmek için Sicil No girin.</div>
+      </div>
+
+      <div id="ticketBox" class="ticket-box">
+        <h2 id="tTitle" style="font-size:16px; color:#fff;"></h2>
+        <div class="meta">
+          <span id="tId" class="tag"></span>
+          <span id="tStatus" class="tag status-tag"></span>
+          <span id="tDept" class="tag"></span>
+          <span id="tPrio" class="tag"></span>
+        </div>
+        <div id="tNote" class="note-box" style="display:none;"></div>
+
+        <div id="chatBox" class="chat-box"></div>
+
+        <div class="chat-input-row">
+          <input id="chatMessage" type="text" placeholder="IT ekibine bilgi veya dönüt yazın..." />
+          <button onclick="sendUserMessage()">Gönder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CLOSED_STATUSES = ["Çözüldü", "Reddedildi"];
+    let allUserTickets = [];
+    let currentTab = "open";
+    let activeTicketId = null;
+
+    document.getElementById("ticketForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const userId = document.getElementById("user_id").value.trim();
+      const payload = {
+        user_id: userId,
+        title: document.getElementById("title").value.trim(),
+        description: document.getElementById("description").value.trim()
+      };
+
+      const res = await fetch("/api/v1/tickets/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        e.target.reset();
+        document.getElementById("user_id").value = userId;
+        document.getElementById("searchUserId").value = userId;
+        localStorage.setItem("helpdesk_user_id", userId);
+
+        const box = document.getElementById("resultBox");
+        box.style.display = "block";
+        box.innerHTML = `<strong>Talebiniz alındı!</strong><br/>Bilet No: <b>${data.ticket_id}</b><br/>Ekip: <b>${data.assigned_department}</b>`;
+
+        activeTicketId = data.ticket_id;
+        currentTab = "open";
+        await loadUserTickets();
+      } else {
+        alert("Bilet oluşturulamadı. Alanları kontrol edin.");
+      }
+    });
+
+    async function loadUserTickets() {
+      const userId = document.getElementById("searchUserId").value.trim();
+      if (!userId) return;
+
+      localStorage.setItem("helpdesk_user_id", userId);
+      const res = await fetch(`/api/v1/users/${encodeURIComponent(userId)}/tickets`);
+      if (!res.ok) return;
+
+      allUserTickets = await res.json();
+      renderTabsAndList();
+
+      if (activeTicketId) {
+        const found = allUserTickets.find(t => t.ticket_id === activeTicketId);
+        if (found) renderTicketDetail(found);
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById("tabOpen").classList.toggle("active", tab === "open");
+      document.getElementById("tabClosed").classList.toggle("active", tab === "closed");
+      renderTabsAndList();
+    }
+
+    function renderTabsAndList() {
+      const openTickets = allUserTickets.filter(t => !CLOSED_STATUSES.includes(t.status));
+      const closedTickets = allUserTickets.filter(t => CLOSED_STATUSES.includes(t.status));
+
+      document.getElementById("tabOpen").textContent = `Açık Biletler (${openTickets.length})`;
+      document.getElementById("tabClosed").textContent = `Kapalı Biletler (${closedTickets.length})`;
+
+      const list = currentTab === "open" ? openTickets : closedTickets;
+      const listEl = document.getElementById("userTicketList");
+
+      if (!list.length) {
+        listEl.innerHTML = `<div class="empty">${currentTab === "open" ? "Açık biletiniz bulunmuyor." : "Kapalı biletiniz bulunmuyor."}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = list.map(t => `
+        <div class="ticket-mini ${t.ticket_id === activeTicketId ? 'selected' : ''}" onclick="selectTicket('${t.ticket_id}')">
+          <div class="mini-top">
+            <span class="mini-id">${t.ticket_id}</span>
+            <span class="tag status-tag">${t.status}</span>
+          </div>
+          <div class="mini-title">${t.original_title}</div>
+        </div>
+      `).join("");
+    }
+
+    function selectTicket(ticketId) {
+      activeTicketId = ticketId;
+      renderTabsAndList();
+      const ticket = allUserTickets.find(t => t.ticket_id === ticketId);
+      if (ticket) renderTicketDetail(ticket);
+    }
+
+    function renderTicketDetail(t) {
+      document.getElementById("ticketBox").style.display = "block";
+      document.getElementById("tTitle").textContent = t.original_title;
+      document.getElementById("tId").textContent = `${t.ticket_id} • ${t.user_id}`;
+      document.getElementById("tStatus").textContent = `Durum: ${t.status}`;
+      document.getElementById("tDept").textContent = t.assigned_department;
+      document.getElementById("tPrio").textContent = t.priority;
+
+      const noteEl = document.getElementById("tNote");
+      if (t.resolution_note) {
+        noteEl.style.display = "block";
+        noteEl.innerHTML = `<b>IT Çözüm Notu:</b> ${t.resolution_note}`;
+      } else {
+        noteEl.style.display = "none";
+      }
+
+      const chatBox = document.getElementById("chatBox");
+      if (!t.messages.length) {
+        chatBox.innerHTML = '<div class="empty" style="margin:auto;">Henüz mesaj yok. Aşağıdan bilgi paylaşabilirsiniz.</div>';
+      } else {
+        chatBox.innerHTML = t.messages.map(m => `
+          <div class="msg ${m.sender_role === 'user' ? 'msg-user' : 'msg-it'}">
+            <div class="msg-meta">${m.sender_name}</div>
+            <div>${m.message}</div>
+          </div>
+        `).join("");
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    async function sendUserMessage() {
+      if (!activeTicketId) return;
+      const ticket = allUserTickets.find(t => t.ticket_id === activeTicketId);
+      if (!ticket) return;
+
+      const input = document.getElementById("chatMessage");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const res = await fetch(`/api/v1/tickets/${ticket.ticket_id}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sender_role: "user",
+          sender_name: ticket.user_id,
+          message: text
+        })
+      });
+
+      if (res.ok) {
+        input.value = "";
+        await loadUserTickets();
+      }
+    }
+
+    // Sayfa yenilenince son girilen Sicil No'yu hatırla
+    const savedUser = localStorage.getItem("helpdesk_user_id");
+    if (savedUser) {
+      document.getElementById("searchUserId").value = savedUser;
+      document.getElementById("user_id").value = savedUser;
+      loadUserTickets();
+    }
+  </script>
+</body>
+</html>
