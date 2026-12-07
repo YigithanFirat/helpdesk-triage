@@ -13,11 +13,12 @@ Kurumsal IT destek süreçlerindeki manuel bilet yönlendirme yükünü azaltmak
 ## Kurulum ve Çalıştırma
 
 ```bash
-git clone [https://github.com/KULLANICI_ADIN/helpdesk-triage.git](https://github.com/YigithanFirat/helpdesk-triage.git)
+git clone [https://github.com/YigithanFirat/helpdesk-triage.git](https://github.com/YigithanFirat/helpdesk-triage.git)
 cd helpdesk-triage
 
 python3 -m venv venv
-source venv/bin/activate
+source venv/bin/activate # Unix
+venv/Scripts/activate # Windows
 pip install -r requirements.txt
 
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
